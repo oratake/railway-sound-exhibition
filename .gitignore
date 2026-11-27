@@ -1,0 +1,7 @@
+node_modules/
+exhibition.yaml
+dist/api/config.json
+dist/media/
+.env
+.env.*
+.openai/hosting.json

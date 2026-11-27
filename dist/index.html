@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>鉄道音展示</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <section class="board" aria-label="演目">
+      <div class="board-column">
+        <div class="board-label">番線 <span lang="en">Platform</span></div>
+        <div id="number">
+          <span class="flap digit" id="tens">0</span>
+          <span class="flap digit" id="units">0</span>
+        </div>
+      </div>
+      <div class="board-column">
+        <div class="board-label">車両・路線 <span lang="en">Service / Line</span></div>
+        <div class="flap" id="title">準備中</div>
+      </div>
+      <div class="board-column">
+        <div class="board-label">区間 <span lang="en">Route</span></div>
+        <div class="flap" id="route"></div>
+      </div>
+      <div class="board-column">
+        <div class="board-label">音 <span lang="en">Sound</span></div>
+        <div class="flap" id="sound-label"></div>
+      </div>
+    </section>
+    <div class="exhibit-media">
+      <figure id="photo"></figure>
+      <section class="news" aria-labelledby="news-title">
+        <h2 id="news-title" class="board-label">お知らせ <span lang="en">News</span></h2>
+        <div id="information" class="information"></div>
+      </section>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <aside id="playback-console" aria-label="再生コンソール" hidden>
+      <div class="console-heading">
+        <span id="status" role="status">読み込み中</span>
+        <a id="hide-console" href="#playback-console">HIDE</a>
+      </div>
+      <nav aria-label="再生操作">
+        <button id="previous" aria-label="前の演目">前へ</button>
+        <button id="toggle">再生</button>
+        <button id="next" aria-label="次の演目">次へ</button>
+        <button id="shuffle">再シャッフル</button>
+      </nav>
+      <label class="repeat-setting">音の再生回数（次の音源から適用）
+        <input id="repeat-count" type="number" min="1" max="20" step="1" value="2">
+      </label>
+    </aside>
+  </main>
+</body>
+</html>

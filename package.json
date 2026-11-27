@@ -1,0 +1,1 @@
+{"name":"railway-sound-exhibition","private":true,"type":"module","scripts":{"build":"node build.mjs","start":"node server.mjs"},"dependencies":{"express":"^5.1.0","yaml":"^2.8.0"}}
