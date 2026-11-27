@@ -8,14 +8,13 @@ Node.js 18以上を用意し、次を実行します。
 
 ```sh
 npm ci
-cp exhibition.yaml.example exhibition.yaml
+npm run migrate
 mkdir -p dist/media
 ```
 
-`exhibition.yaml` を編集し、そこに指定した写真・音声を `dist/media/` に配置します。`.example` に書かれたファイル名は記入例であり、素材は同梱されていません。
+写真・音声を `dist/media/` に配置し、`npm run manage -- add` で演目を登録します。
 
 ```sh
-npm run build
 npm run start
 ```
 
@@ -28,34 +27,18 @@ chromium --user-data-dir="$HOME/.config/railway-exhibition-chromium" \
   --kiosk --autoplay-policy=no-user-gesture-required http://localhost:3000/
 ```
 
-## `exhibition.yaml` の書き方
+## データベースの管理
 
-`exhibition.yaml.example` をコピーして編集します。設定を変更したら `npm run build` を再実行し、ブラウザーを再読み込みしてください。
+展示データは SQLite（`db/exhibition.sqlite`）で管理します。詳細は [docs/database.md](docs/database.md) を参照してください。
 
-```yaml
-playbackOrder: random
-audioStartDelay: 0.4
-playbackEndDelay: {min: 1, max: 2}
-flap: {duration: 0.38}
-imageTransitionDelay: 0.5
-contentTransition: 2
-audio: {soundVolume: 0.75, repeatCount: 2}
-
-exhibits:
-  - id: "01"
-    platform: 1
-    vehicle: サンプル車両・路線
-    route: 出発地〜<br>到着地
-    soundLabel: 車内チャイム
-    image: media/pic1_example.jpg
-    sound: media/aud1_example.mp3
-    marquee:
-      type: sequential
-      texts:
-        - text: ここに展示する音の説明を入力します。
-          color: orange
-          mode: marquee
+```sh
+npm run manage -- list                          # 演目一覧
+npm run manage -- add --id 05 --platform 5 ...  # 演目追加
+npm run manage -- remove 05                     # 演目削除
+npm run manage -- set --key audioStartDelay --value 1.5  # 設定変更
 ```
+
+設定を変更したらブラウザーを再読み込みしてください。
 
 ### 全体の再生・表示設定
 
@@ -72,8 +55,6 @@ exhibits:
 
 ### `exhibits`：各演目
 
-`exhibits` の `-` で始まる項目が一つの演目です。演目を増やすときは同じ形の項目を追加します。
-
 | 項目 | 内容 |
 | --- | --- |
 | `id` | 演目の識別子。`"01"` のように引用符で囲むと先頭のゼロを保持できます。 |
@@ -87,40 +68,14 @@ exhibits:
 
 ### `marquee`：お知らせ
 
-```yaml
-marquee:
-  type: sequential
-  texts:
-    - text: 最初のお知らせです。
-      color: orange
-      mode: marquee
-    - text: 次のお知らせです。
-      color: green
-      mode: marquee
-      blink: false
-```
-
 | 項目 | 指定できる値と意味 |
 | --- | --- |
 | `type` | `sequential` または `random`。複数の `texts` を使うとき、`sequential` は記載順に切り替え、`random` は切り替えるたびにランダムに選びます。`random` では同じ文章が続くこともあります。省略時やそれ以外の値では記載順になります。 |
 | `texts` | お知らせの配列。1件だけでも指定できます。 |
-| `text` | 表示する文章。長文は下の例のように `>-` で記述できます。 |
+| `text` | 表示する文章。 |
 | `color` | `orange`、`green`、`white`。省略時は白です。 |
 | `mode` | `marquee` を指定すると右から左へ流れます。省略すると静止表示です。 |
-| `blink` | `true` でお知らせの表示全体が点滅します。省略または `false` で点滅しません。 |
-
-長い説明文の例です。
-
-```yaml
-marquee:
-  type: sequential
-  texts:
-    - text: >-
-        この音は、出発地から目的地へ向かう列車で流れるチャイムです。
-        旅の途中で見られる風景や、録音したときの思い出をここに記述できます。
-      color: orange
-      mode: marquee
-```
+| `blink` | `true` でのお知らせの表示全体が点滅します。省略または `false` で点滅しません。 |
 
 `marquee.type` は**一つの演目内でお知らせが複数ある場合の表示順**です。演目そのものの再生順は `playbackOrder` で指定します。
 
@@ -132,6 +87,6 @@ marquee:
 
 ## 公開リポジトリについて
 
-公開用リポジトリには写真・音声、実際の `exhibition.yaml`、ビルドで生成する `dist/api/config.json` を含めません。これらは `.gitignore` で除外します。
+公開用リポジトリには写真・音声、`db/exhibition.sqlite*`、`exhibition.yaml` を含めません。これらは `.gitignore` で除外します。
 
 一度でも素材をコミットしたリポジトリでは、ファイルを削除しても過去のGit履歴から取得できます。公開時は素材入りの履歴を引き継がない新規リポジトリを使用してください。

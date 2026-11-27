@@ -2,6 +2,9 @@ node_modules/
 exhibition.yaml
 dist/api/config.json
 dist/media/
+db/exhibition.sqlite
+db/exhibition.sqlite-shm
+db/exhibition.sqlite-wal
 .env
 .env.*
 .openai/hosting.json
