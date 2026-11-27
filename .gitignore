@@ -5,3 +5,4 @@ dist/media/
 .env
 .env.*
 .openai/hosting.json
+.DS_Store
