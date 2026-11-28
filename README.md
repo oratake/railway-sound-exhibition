@@ -44,7 +44,7 @@ npm run manage -- set --key audioStartDelay --value 1.5  # 設定変更
 
 | 項目 | 指定できる値と意味 |
 | --- | --- |
-| `playbackOrder` | `random` または `sequential`。`random` は演目をシャッフルして一巡し、次の周回で再びシャッフルします。周回の境目で同じ演目が連続しないよう調整します。`sequential` は設定ファイルの記載順です。省略時も `random` として動作します。 |
+| `playbackOrder` | `random` または `sequential`。`random` は演目をシャッフルして一巡し、次の周回で再びシャッフルします。周回の境目で同じ演目が連続しないよう調整します。`sequential` は並び順（sort_order）の順です。省略時も `random` として動作します。 |
 | `audioStartDelay` | 表示の切り替え後、音声再生を始めるまでの秒数。 |
 | `playbackEndDelay.min` / `.max` | 最後のリピート再生が終わってから次の演目へ進むまでの待機秒数。この範囲からランダムに選びます。 |
 | `flap.duration` | フラップが1回めくれる時間（秒）。 |
@@ -87,6 +87,6 @@ npm run manage -- set --key audioStartDelay --value 1.5  # 設定変更
 
 ## 公開リポジトリについて
 
-公開用リポジトリには写真・音声、`db/exhibition.sqlite*`、`exhibition.yaml` を含めません。これらは `.gitignore` で除外します。
+公開用リポジトリには写真・音声、`db/exhibition.sqlite*` を含めません。これらは `.gitignore` で除外します。
 
 一度でも素材をコミットしたリポジトリでは、ファイルを削除しても過去のGit履歴から取得できます。公開時は素材入りの履歴を引き継がない新規リポジトリを使用してください。

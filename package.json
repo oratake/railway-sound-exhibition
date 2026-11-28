@@ -4,14 +4,12 @@
   "type": "module",
   "scripts": {
     "migrate": "node db/migrate.mjs",
-    "seed": "node db/seed.mjs",
     "manage": "node scripts/manage.mjs",
     "start": "node server.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
     "express": "^5.1.0",
-    "multer": "^2.5.0",
-    "yaml": "^2.8.0"
+    "multer": "^2.5.0"
   }
 }

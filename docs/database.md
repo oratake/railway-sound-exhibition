@@ -6,7 +6,7 @@
 
 - **ライブラリ**: better-sqlite3（同期 API）
 - **スキーマ管理**: `db/migrate.mjs` + `PRAGMA user_version`（ファイル型マイグレーションは使わない）
-- **データ管理**: `scripts/manage.mjs` CLI / `db/seed.mjs`（YAML インポート）
+- **データ管理**: `scripts/manage.mjs` CLI / `dist/admin.html` 管理画面
 
 ## スキーマ
 
@@ -68,9 +68,10 @@ if (current < 2) {
 ```sh
 npm ci
 npm run migrate          # DB スキーマ作成
-npm run seed             # exhibition.yaml からデータ移行（移行期間のみ）
 npm run start
 ```
+
+起動後、管理画面（`http://localhost:3000/admin.html`）または CLI で演目を登録する。
 
 ### データ編集（CLI）
 
@@ -107,8 +108,7 @@ npm run manage -- get
 ```sh
 rm db/exhibition.sqlite*
 npm run migrate
-npm run seed             # exhibition.yaml が残っている場合
-# または manage CLI で手動入力
+# 管理画面または CLI でデータを再登録
 ```
 
 ## .gitignore
@@ -116,8 +116,9 @@ npm run seed             # exhibition.yaml が残っている場合
 - `db/exhibition.sqlite`（本体）
 - `db/exhibition.sqlite-shm`（WAL シェアメモリ）
 - `db/exhibition.sqlite-wal`（WAL ログ）
+- `dist/media/`（写真・音声）
 
-DB ファイルはコミットしない。スキーマ定義（migrate.mjs）とシードデータ（seed.mjs + exhibition.yaml）で再生可能にする。
+DB ファイルと素材はコミットしない。スキーマ定義（migrate.mjs）で再生可能にする。
 
 ## /api/config のレスポンス形式
 
@@ -150,4 +151,4 @@ DB ファイルはコミットしない。スキーマ定義（migrate.mjs）と
 }
 ```
 
-この形式は従来の `dist/api/config.json`（build で生成）と互換性があり、ブラウザ側（dist/app.js）は変更不要。
+ブラウザ側（dist/app.js）がこの形式を前提とする。
