@@ -13,6 +13,8 @@ let program = [];
 let cursor = -1;
 let current;
 let lastPlayed;
+const DEBUG = new URLSearchParams(location.search).has('debug');
+function log(...args) { if (DEBUG) console.log('[展示]', ...args); }
 let media;
 let operation;
 let paused = false;
@@ -55,8 +57,8 @@ function loadSound(item, signal) {
     signal.throwIfAborted();
     const audio = new Audio();
     const timeout = setTimeout(() => finish(new Error('音源の読み込みがタイムアウトしました')), 8000);
-    const ready = () => finish();
-    const failed = () => finish(new Error('音源が見つからないか、読み込めません'));
+    const ready = () => { log('音源OK:', item.sound); finish(); };
+    const failed = () => { log('音源エラー:', item.sound, audio.error); finish(new Error('音源が見つからないか、読み込めません')); };
     const cancel = () => finish(signal.reason);
 
     function finish(error) {
@@ -101,10 +103,12 @@ async function findPlayable(direction, signal, unavailable = new Set()) {
     const item = takeNext(direction);
     if (unavailable.has(item)) continue;
     try {
+      log('試行:', item.id, item.sound);
       return { item, audio: await loadSound(item, signal) };
     } catch (error) {
       signal.throwIfAborted();
       unavailable.add(item);
+      log('スキップ:', item.id, item.sound, error.message);
       console.warn('演目をスキップ', item.id, item.sound, error.message);
     }
   }
@@ -307,8 +311,10 @@ function begin(direction = 1, unavailable) {
   operation = controller;
   warning.hidden = true;
   setPhase('checking', '音源を確認中');
+  log('begin: direction=', direction, 'unavailable=', unavailable?.size ?? 0);
   advance(direction, controller.signal, unavailable).catch((error) => {
     if (!controller.signal.aborted) {
+      log('beginエラー:', error);
       console.error(error);
       halt('展示を続行できません。設定と音源を確認してください。');
     }
@@ -473,13 +479,14 @@ document.addEventListener('keydown', (event) => {
 });
 
 try {
-  const response = await fetch('./api/config.json');
+  const response = await fetch('./api/config');
   if (!response.ok) throw new Error('設定の読み込みに失敗しました');
   const settings = await response.json();
   if (!Array.isArray(settings.exhibits) || !settings.exhibits.length) {
     throw new Error('演目が設定されていません');
   }
   config = settings;
+  log('設定読み込みOK: 演目', settings.exhibits.length, '件');
   for (const id of ['tens', 'units']) {
     const digit = byId(id);
     fitPanel(digit, [digit.textContent]);

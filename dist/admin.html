@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理画面 - 鉄道音展示</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif; background: #101315; color: #f7f4ec; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 20px; max-width: 960px; margin-inline: auto; }
+    h1 { font-size: 1.4rem; margin: 0 0 16px; }
+    h2 { font-size: 1.1rem; margin: 24px 0 8px; color: #f2bf79; }
+    a { color: #ffcb89; }
+    .btn { font: inherit; font-size: .85rem; padding: .4rem .7rem; background: #292f32; color: inherit; border: 1px solid #515a60; border-radius: 4px; cursor: pointer; }
+    .btn:hover, .btn:focus-visible { border-color: #ffcb89; }
+    .btn-danger { background: #3a2020; border-color: #7a4040; }
+    .btn-danger:hover { border-color: #ff8a8a; }
+    .btn-sm { font-size: .75rem; padding: .25rem .5rem; }
+    .btn-add { background: #1f3a2a; border-color: #4a7a5a; }
+    .btn-add:hover { border-color: #8affaa; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    th, td { padding: 6px 8px; border: 1px solid #383f42; text-align: left; vertical-align: top; }
+    th { background: #1a1f21; color: #f2bf79; font-weight: 600; white-space: nowrap; }
+    tr:hover { background: #1a1f21; }
+    .form-grid { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; align-items: center; margin: 12px 0; }
+    .form-grid label { font-size: .85rem; color: #ccc; text-align: right; }
+    .form-grid input, .form-grid select, .form-grid textarea { font: inherit; font-size: .85rem; padding: .4rem .5rem; background: #1a1f21; color: inherit; border: 1px solid #515a60; border-radius: 4px; width: 100%; }
+    .form-grid textarea { min-height: 60px; resize: vertical; }
+    .marquee-item { display: grid; grid-template-columns: 1fr 90px 100px 60px 70px; gap: 6px; align-items: center; margin: 6px 0; padding: 6px; background: #1a1f21; border-radius: 4px; }
+    .marquee-item input, .marquee-item select { font: inherit; font-size: .8rem; padding: .3rem .4rem; background: #101315; color: inherit; border: 1px solid #515a60; border-radius: 4px; width: 100%; }
+    .marquee-item .blink-check { display: flex; align-items: center; gap: 4px; font-size: .8rem; }
+    .actions { display: flex; gap: 8px; margin-top: 12px; }
+    .badge { display: inline-block; font-size: .7rem; padding: 1px 6px; border-radius: 3px; background: #2a2e30; border: 1px solid #515a60; }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 12px 0; }
+    .settings-grid .form-grid { margin: 0; }
+    .hint { font-size: .75rem; color: #888; margin-top: 4px; }
+    .move-btns { display: flex; gap: 2px; }
+    .move-btns .btn { padding: .15rem .4rem; font-size: .7rem; }
+    .upload-row { display: grid; gap: 6px; align-items: center; min-width: 0; }
+    .upload-row > input[type="text"] { width: 100%; }
+    .upload-row > input[type="file"] { font-size: .75rem; max-width: 180px; }
+    .row-image { grid-template-columns: minmax(0, 1fr) auto; }
+    .row-sound { grid-template-columns: minmax(0, 1fr) auto; }
+    .upload-row .file-name { font-size: .75rem; color: #8aeb9a; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .upload-preview { max-width: 120px; max-height: 80px; object-fit: contain; border: 1px solid #383f42; border-radius: 4px; margin-top: 4px; }
+    #toast { position: fixed; bottom: 20px; right: 20px; padding: 10px 16px; background: #1f3a2a; border: 1px solid #4a7a5a; border-radius: 6px; font-size: .85rem; display: none; z-index: 100; }
+    #toast.error { background: #3a2020; border-color: #7a4040; }
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid label { text-align: left; }
+      .marquee-item { grid-template-columns: 1fr; }
+      .settings-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <h1>⚙️ 管理画面 <a href="./" style="font-size:.8rem">← 展示画面に戻る</a></h1>
+
+  <h2>演目</h2>
+  <div style="margin-bottom:8px">
+    <button class="btn btn-add" id="btn-new-exhibit">＋ 新規演目</button>
+  </div>
+  <table id="exhibit-table">
+    <thead>
+      <tr>
+        <th>順</th>
+        <th>ID</th>
+        <th>番線</th>
+        <th>車両/路線</th>
+        <th>区間</th>
+        <th>音</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody id="exhibit-tbody"></tbody>
+  </table>
+
+  <div id="exhibit-form" hidden>
+    <h2 id="form-title">新規演目</h2>
+    <div class="form-grid">
+      <label>ID</label>
+      <input id="f-id" placeholder="例: 05" readonly>
+      <label>番線</label>
+      <input id="f-platform" type="number" min="0" max="99" placeholder="0-99">
+      <label>車両/路線</label>
+      <input id="f-vehicle" placeholder="例: JR西日本 伯備線 273系">
+      <label>区間</label>
+      <input id="f-route" placeholder="例: 岡山駅<br>→出雲市駅">
+      <label>音</label>
+      <input id="f-sound-label" placeholder="例: 車内メロディ">
+      <label>写真</label>
+      <div class="upload-row row-image">
+        <input id="f-image" placeholder="例: media/pic5.jpg">
+        <input type="file" id="f-image-upload" accept=".jpg,.jpeg,.png,.webp,.avif">
+      </div>
+      <label>音声</label>
+      <div class="upload-row row-sound">
+        <input id="f-sound" placeholder="例: media/aud5.mp3">
+        <input type="file" id="f-sound-upload" accept=".mp3">
+      </div>
+    </div>
+    <div id="image-preview"></div>
+
+    <h2 style="font-size:.95rem">お知らせ</h2>
+    <div id="marquee-list"></div>
+    <button class="btn btn-sm btn-add" id="btn-add-marquee">＋ お知らせ追加</button>
+
+    <div class="actions">
+      <button class="btn" id="btn-save-exhibit">保存</button>
+      <button class="btn" id="btn-cancel-exhibit">キャンセル</button>
+    </div>
+  </div>
+
+  <h2>全体設定</h2>
+  <div class="settings-grid">
+    <div class="form-grid">
+      <label>再生順</label>
+      <select id="s-playbackOrder">
+        <option value="random">random</option>
+        <option value="sequential">sequential</option>
+      </select>
+    </div>
+    <div class="form-grid">
+      <label>音声開始遅延(秒)</label>
+      <input id="s-audioStartDelay" type="number" step="0.1" min="0">
+    </div>
+    <div class="form-grid">
+      <label>終了待機 min(秒)</label>
+      <input id="s-endDelayMin" type="number" step="0.5" min="0">
+    </div>
+    <div class="form-grid">
+      <label>終了待機 max(秒)</label>
+      <input id="s-endDelayMax" type="number" step="0.5" min="0">
+    </div>
+    <div class="form-grid">
+      <label>フラップ時間(秒)</label>
+      <input id="s-flapDuration" type="number" step="0.05" min="0.1">
+    </div>
+    <div class="form-grid">
+      <label>画像切替遅延(秒)</label>
+      <input id="s-imageTransitionDelay" type="number" step="0.1" min="0">
+    </div>
+    <div class="form-grid">
+      <label>画像切替時間(秒)</label>
+      <input id="s-contentTransition" type="number" step="0.5" min="0">
+    </div>
+    <div class="form-grid">
+      <label>音量 (0-1)</label>
+      <input id="s-soundVolume" type="number" step="0.05" min="0" max="1">
+    </div>
+    <div class="form-grid">
+      <label>再生回数</label>
+      <input id="s-repeatCount" type="number" step="1" min="1" max="20">
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="btn-save-settings">設定を保存</button>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let exhibits = [];
+    let settings = {};
+    let editingId = null;
+    let marqueeCounter = 0;
+
+    function toast(msg, isError = false) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.className = isError ? 'error' : '';
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 2500);
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function loadAll() {
+      const data = await api('/api/admin/exhibits');
+      exhibits = data.exhibits;
+      settings = data.settings;
+      renderTable();
+      renderSettings();
+    }
+
+    function renderTable() {
+      const tbody = $('exhibit-tbody');
+      tbody.replaceChildren();
+      exhibits.forEach((ex, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div class="move-btns">
+              <button class="btn btn-sm" data-action="up" data-id="${ex.id}" ${i === 0 ? 'disabled' : ''}>↑</button>
+              <button class="btn btn-sm" data-action="down" data-id="${ex.id}" ${i === exhibits.length - 1 ? 'disabled' : ''}>↓</button>
+            </div>
+          </td>
+          <td><span class="badge">${ex.id}</span></td>
+          <td>${ex.platform}</td>
+          <td>${escapeHtml(ex.vehicle)}</td>
+          <td>${escapeHtml(ex.route)}</td>
+          <td>${escapeHtml(ex.soundLabel)}</td>
+          <td style="white-space:nowrap">
+            <button class="btn btn-sm" data-action="edit" data-id="${ex.id}">編集</button>
+            <button class="btn btn-sm btn-danger" data-action="delete" data-id="${ex.id}">削除</button>
+          </td>
+        `;
+        tbody.append(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str ?? '';
+      return div.innerHTML;
+    }
+
+    function renderSettings() {
+      $('s-playbackOrder').value = settings.playbackOrder ?? 'random';
+      $('s-audioStartDelay').value = settings.audioStartDelay ?? 0;
+      const endDelay = settings.playbackEndDelay ?? { min: 1, max: 2 };
+      $('s-endDelayMin').value = endDelay.min;
+      $('s-endDelayMax').value = endDelay.max;
+      $('s-flapDuration').value = settings.flap?.duration ?? 0.38;
+      $('s-imageTransitionDelay').value = settings.imageTransitionDelay ?? 0.5;
+      $('s-contentTransition').value = settings.contentTransition ?? 2;
+      const audio = settings.audio ?? { soundVolume: 0.75, repeatCount: 2 };
+      $('s-soundVolume').value = audio.soundVolume;
+      $('s-repeatCount').value = audio.repeatCount;
+    }
+
+    // ─── Exhibit form ───
+
+    function openForm(exhibit = null) {
+      editingId = exhibit?.id ?? null;
+      $('form-title').textContent = exhibit ? `編集: ${exhibit.id}` : '新規演目';
+      $('f-id').value = exhibit?.id ?? '';
+      $('f-id').readOnly = !!exhibit;
+      $('f-platform').value = exhibit?.platform ?? '';
+      $('f-vehicle').value = exhibit?.vehicle ?? '';
+      $('f-route').value = exhibit?.route ?? '';
+      $('f-sound-label').value = exhibit?.soundLabel ?? '';
+      $('f-image').value = exhibit?.image ?? '';
+      $('f-sound').value = exhibit?.sound ?? '';
+      $('f-image-upload').value = '';
+      $('f-sound-upload').value = '';
+      showImagePreview(exhibit?.image);
+      renderMarqueeForm(exhibit?.marquee ?? []);
+      $('exhibit-form').hidden = false;
+      $('exhibit-form').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function closeForm() {
+      $('exhibit-form').hidden = true;
+      editingId = null;
+      $('image-preview').replaceChildren();
+    }
+
+    function showImagePreview(src) {
+      const container = $('image-preview');
+      container.replaceChildren();
+      if (!src) return;
+      const img = document.createElement('img');
+      img.className = 'upload-preview';
+      img.src = `./${src}`;
+      img.alt = 'プレビュー';
+      container.append(img);
+    }
+
+    async function uploadFile(fileInput, pathField) {
+      const file = fileInput.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append('file', file);
+      try {
+        const res = await fetch('/api/admin/upload', { method: 'POST', body: formData });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        $(pathField).value = data.path;
+        if (pathField === 'f-image') showImagePreview(data.path);
+        toast(`アップロード: ${data.path}`);
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+
+    $('f-image-upload').addEventListener('change', (e) => uploadFile(e.target, 'f-image'));
+    $('f-sound-upload').addEventListener('change', (e) => uploadFile(e.target, 'f-sound'));
+
+    function renderMarqueeForm(texts) {
+      const list = $('marquee-list');
+      list.replaceChildren();
+      texts.forEach((t, i) => {
+        const item = document.createElement('div');
+        item.className = 'marquee-item';
+        item.dataset.index = i;
+        item.innerHTML = `
+          <input type="text" class="mq-text" placeholder="お知らせテキスト" value="${escapeHtml(t.text)}">
+          <select class="mq-color">
+            <option value="orange" ${t.color === 'orange' ? 'selected' : ''}>orange</option>
+            <option value="green" ${t.color === 'green' ? 'selected' : ''}>green</option>
+            <option value="white" ${t.color === 'white' ? 'selected' : ''}>white</option>
+          </select>
+          <select class="mq-mode">
+            <option value="" ${!t.mode ? 'selected' : ''}>静止</option>
+            <option value="marquee" ${t.mode === 'marquee' ? 'selected' : ''}>marquee</option>
+          </select>
+          <label class="blink-check">
+            <input type="checkbox" class="mq-blink" ${t.blink ? 'checked' : ''}> 点滅
+          </label>
+          <div class="move-btns">
+            <button class="btn btn-sm mq-up" ${i === 0 ? 'disabled' : ''}>↑</button>
+            <button class="btn btn-sm mq-down" ${i === texts.length - 1 ? 'disabled' : ''}>↓</button>
+            <button class="btn btn-sm btn-danger mq-del">✕</button>
+          </div>
+        `;
+        list.append(item);
+      });
+    }
+
+    function collectMarquee() {
+      return [...$('marquee-list').children].map(el => ({
+        text: el.querySelector('.mq-text').value,
+        color: el.querySelector('.mq-color').value,
+        mode: el.querySelector('.mq-mode').value || null,
+        blink: el.querySelector('.mq-blink').checked
+      }));
+    }
+
+    // ─── Event handlers ───
+
+    $('btn-new-exhibit').addEventListener('click', () => openForm());
+
+    $('exhibit-tbody').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const { action, id } = btn.dataset;
+      if (action === 'edit') {
+        const ex = exhibits.find(x => x.id === id);
+        if (ex) openForm(ex);
+      } else if (action === 'delete') {
+        if (!confirm(`演目 "${id}" を削除しますか？`)) return;
+        try {
+          await api(`/api/admin/exhibits/${id}`, { method: 'DELETE' });
+          toast(`演目 "${id}" を削除しました`);
+          await loadAll();
+        } catch (err) { toast(err.message, true); }
+      } else if (action === 'up' || action === 'down') {
+        try {
+          await api(`/api/admin/exhibits/${id}/move`, {
+            method: 'POST',
+            body: JSON.stringify({ direction: action === 'up' ? -1 : 1 })
+          });
+          await loadAll();
+        } catch (err) { toast(err.message, true); }
+      }
+    });
+
+    $('btn-cancel-exhibit').addEventListener('click', closeForm);
+
+    $('btn-save-exhibit').addEventListener('click', async () => {
+      const body = {
+        id: $('f-id').value.trim(),
+        platform: Number($('f-platform').value),
+        vehicle: $('f-vehicle').value.trim(),
+        route: $('f-route').value.trim(),
+        soundLabel: $('f-sound-label').value.trim(),
+        image: $('f-image').value.trim() || null,
+        sound: $('f-sound').value.trim(),
+        marquee: collectMarquee().filter(t => t.text)
+      };
+      if (!body.id || !body.vehicle || !body.route || !body.soundLabel || !body.sound) {
+        return toast('ID / 車両 / 区間 / 音 / 音声 は必須です', true);
+      }
+      if (editingId) {
+        const idx = exhibits.findIndex(x => x.id === editingId);
+        body.sortOrder = idx >= 0 ? exhibits[idx].sortOrder : 0;
+        try {
+          await api(`/api/admin/exhibits/${editingId}`, { method: 'PUT', body: JSON.stringify(body) });
+          toast(`演目 "${editingId}" を更新しました`);
+        } catch (err) { return toast(err.message, true); }
+      } else {
+        try {
+          await api('/api/admin/exhibits', { method: 'POST', body: JSON.stringify(body) });
+          toast(`演目 "${body.id}" を追加しました`);
+        } catch (err) { return toast(err.message, true); }
+      }
+      closeForm();
+      await loadAll();
+    });
+
+    $('btn-add-marquee').addEventListener('click', () => {
+      const list = $('marquee-list');
+      const item = document.createElement('div');
+      item.className = 'marquee-item';
+      item.innerHTML = `
+        <input type="text" class="mq-text" placeholder="お知らせテキスト">
+        <select class="mq-color">
+          <option value="orange">orange</option>
+          <option value="green">green</option>
+          <option value="white" selected>white</option>
+        </select>
+        <select class="mq-mode">
+          <option value="">静止</option>
+          <option value="marquee">marquee</option>
+        </select>
+        <label class="blink-check">
+          <input type="checkbox" class="mq-blink"> 点滅
+        </label>
+        <div class="move-btns">
+          <button class="btn btn-sm mq-up">↑</button>
+          <button class="btn btn-sm mq-down">↓</button>
+          <button class="btn btn-sm btn-danger mq-del">✕</button>
+        </div>
+      `;
+      list.append(item);
+      updateMarqueeButtons();
+    });
+
+    $('marquee-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const item = btn.closest('.marquee-item');
+      const list = $('marquee-list');
+      const items = [...list.children];
+      const idx = items.indexOf(item);
+
+      if (btn.classList.contains('mq-del')) {
+        item.remove();
+      } else if (btn.classList.contains('mq-up') && idx > 0) {
+        list.insertBefore(items[idx - 1], item);
+      } else if (btn.classList.contains('mq-down') && idx < items.length - 1) {
+        list.insertBefore(item, items[idx + 1]);
+      }
+      updateMarqueeButtons();
+    });
+
+    function updateMarqueeButtons() {
+      const items = [...$('marquee-list').children];
+      items.forEach((item, i) => {
+        item.querySelector('.mq-up').disabled = i === 0;
+        item.querySelector('.mq-down').disabled = i === items.length - 1;
+      });
+    }
+
+    $('btn-save-settings').addEventListener('click', async () => {
+      const body = {
+        playbackOrder: $('s-playbackOrder').value,
+        audioStartDelay: Number($('s-audioStartDelay').value),
+        playbackEndDelay: {
+          min: Number($('s-endDelayMin').value),
+          max: Number($('s-endDelayMax').value)
+        },
+        flap: { duration: Number($('s-flapDuration').value) },
+        imageTransitionDelay: Number($('s-imageTransitionDelay').value),
+        contentTransition: Number($('s-contentTransition').value),
+        audio: {
+          soundVolume: Number($('s-soundVolume').value),
+          repeatCount: Number($('s-repeatCount').value)
+        }
+      };
+      try {
+        await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(body) });
+        toast('設定を保存しました');
+        await loadAll();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    // ─── Init ───
+    loadAll().catch(err => toast(`読み込み失敗: ${err.message}`, true));
+  </script>
+</body>
+</html>
